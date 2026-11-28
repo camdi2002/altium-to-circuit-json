@@ -1,9 +1,18 @@
 import { expect, test } from "bun:test"
+import { cju } from "@tscircuit/circuit-json-util"
 import { parseAltiumPcbDoc } from "altiumts"
 import { convertAltiumPcbDocToCircuitJson } from "../../lib"
 
 test("detects via-in-pad for octagonal and normalized rectangular SMD pads", () => {
-  const convertPadAndVia = (padFields: string, viaX: string, viaY: string) => {
+  const convertPadAndVia = ({
+    padFields,
+    viaX,
+    viaY,
+  }: {
+    padFields: string
+    viaX: string
+    viaY: string
+  }) => {
     const document = parseAltiumPcbDoc(
       [
         "|RECORD=Board",
@@ -14,22 +23,31 @@ test("detects via-in-pad for octagonal and normalized rectangular SMD pads", () 
       ].join("\n"),
     )
     const circuitJson = convertAltiumPcbDocToCircuitJson(document)
-    return circuitJson.find((element) => element.type === "pcb_board")
+    return cju(circuitJson).pcb_board.list()[0]
   }
 
   expect(
-    convertPadAndVia("SHAPE=OCTAGONAL", "135mil", "120mil")
-      ?.is_via_in_pad_allowed,
+    convertPadAndVia({
+      padFields: "SHAPE=OCTAGONAL",
+      viaX: "135mil",
+      viaY: "120mil",
+    })?.is_via_in_pad_allowed,
   ).toBe(true)
   expect(
-    convertPadAndVia("SHAPE=OCTAGONAL", "148mil", "123mil")
-      ?.is_via_in_pad_allowed,
+    convertPadAndVia({
+      padFields: "SHAPE=OCTAGONAL",
+      viaX: "148mil",
+      viaY: "123mil",
+    })?.is_via_in_pad_allowed,
   ).toBeUndefined()
 
   for (const shape of ["RECTANGULAR", "SQUARE", "ROUNDED_RECTANGLE"]) {
     expect(
-      convertPadAndVia(`SHAPE=${shape}|CRPCT=50`, "100mil", "100mil")
-        ?.is_via_in_pad_allowed,
+      convertPadAndVia({
+        padFields: `SHAPE=${shape}|CRPCT=50`,
+        viaX: "100mil",
+        viaY: "100mil",
+      })?.is_via_in_pad_allowed,
     ).toBe(true)
   }
 })
